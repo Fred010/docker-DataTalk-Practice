@@ -1,0 +1,35 @@
+services:
+  db:
+    image: postgres:15
+    environment:
+      POSTGRES_USER: pipeline
+      POSTGRES_PASSWORD: pipeline_dev
+      POSTGRES_DB: taxi_data
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pipeline -d taxi_data"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  pipeline:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PIPELINE_DB_HOST: db
+      PIPELINE_DB_PORT: "5432"
+      PIPELINE_DB_NAME: taxi_data
+      PIPELINE_DB_USER: pipeline
+      PIPELINE_DB_PASSWORD: pipeline_dev
+      PIPELINE_DATA_URL: ${PIPELINE_DATA_URL:-https://github.com/DataTalksClub/nyc-tlc-data/releases/download/yellow/yellow_tripdata_2021-01.csv.gz}
+      PIPELINE_BATCH_SIZE: "1000"
+      PIPELINE_MAX_RETRIES: "3"
+      PIPELINE_RETRY_DELAY_SECONDS: "2.0"
+
+volumes:
+  pgdata:
